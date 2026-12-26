@@ -38,7 +38,19 @@ const BACKDROP_GRADIENTS: Record<Season, Record<ThemeMode, string>> = {
   },
 };
 
+/** Sky gradient backdrop isolated strictly behind the pixel city canvas (z-0) */
 export const SeasonAtmosphere: React.FC<SeasonAtmosphereProps> = ({ season, theme }) => {
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 z-0 isolate overflow-hidden transition-all duration-500"
+      style={{ background: BACKDROP_GRADIENTS[season][theme] }}
+      aria-hidden="true"
+    />
+  );
+};
+
+/** Transparent pixel weather particles & subtle seasonal tint floating over the city (z-20) */
+export const SeasonWeatherOverlay: React.FC<SeasonAtmosphereProps> = ({ season, theme }) => {
   const isDark = theme === 'dark';
 
   const particles = useMemo<ParticleConfig[]>(() => {
@@ -97,67 +109,64 @@ export const SeasonAtmosphere: React.FC<SeasonAtmosphereProps> = ({ season, them
 
   return (
     <div
-      className="pointer-events-none absolute inset-0 overflow-hidden transition-all duration-500"
-      style={{ background: BACKDROP_GRADIENTS[season][theme] }}
+      className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
       aria-hidden="true"
     >
       {/* Light mode diagonal sunlit sky shafts for clear contrast against Dark mode */}
       {!isDark && (season === 'summer' || season === 'spring' || season === 'autumn') && (
         <div
-          className="pointer-events-none absolute inset-0 z-10 opacity-35"
+          className="absolute inset-0 opacity-30"
           style={{
             background:
-              'linear-gradient(125deg, rgba(255,255,255,0) 20%, rgba(255,252,214,0.48) 38%, rgba(255,255,255,0) 52%, rgba(255,252,214,0.3) 68%, rgba(255,255,255,0) 80%)',
+              'linear-gradient(125deg, rgba(255,255,255,0) 20%, rgba(255,252,214,0.45) 38%, rgba(255,255,255,0) 52%, rgba(255,252,214,0.28) 68%, rgba(255,255,255,0) 80%)',
           }}
         />
       )}
 
-      {/* Dramatic atmospheric overlay tint so every season reads unmistakably */}
+      {/* Subtle seasonal atmospheric radial glow */}
       <div
-        className="pointer-events-none absolute inset-0 z-30 transition-colors duration-500"
+        className="absolute inset-0 transition-colors duration-500"
         style={{
           background:
             season === 'winter'
               ? isDark
                 ? 'radial-gradient(circle at 50% 0%, rgba(186,230,253,0.14), transparent 60%)'
-                : 'radial-gradient(circle at 50% 0%, rgba(240,249,255,0.28), transparent 65%)'
+                : 'radial-gradient(circle at 50% 0%, rgba(240,249,255,0.24), transparent 65%)'
               : season === 'autumn'
-              ? 'radial-gradient(circle at 80% 10%, rgba(251,146,60,0.18), transparent 55%)'
+              ? 'radial-gradient(circle at 80% 10%, rgba(251,146,60,0.16), transparent 55%)'
               : season === 'spring'
-              ? 'radial-gradient(circle at 20% 10%, rgba(249,168,212,0.16), transparent 55%)'
+              ? 'radial-gradient(circle at 20% 10%, rgba(249,168,212,0.14), transparent 55%)'
               : 'transparent',
         }}
       />
 
       {/* Crisp pixel weather particles over the scene */}
-      <div className="pointer-events-none absolute inset-0 z-30">
-        {particles.map((pt) => (
-          <span
-            key={`${season}-${theme}-${pt.id}`}
-            className="season-particle"
-            style={
-              {
-                left: `${pt.left}%`,
-                width: `${pt.w}px`,
-                height: `${pt.h}px`,
-                backgroundColor: pt.color,
-                boxShadow:
-                  season === 'summer' && isDark
-                    ? '0 0 10px rgba(253, 224, 71, 0.95)'
-                    : season === 'winter'
-                    ? '0 0 4px rgba(255, 255, 255, 0.85)'
-                    : 'none',
-                borderRadius: '0px',
-                '--p-duration': `${pt.duration}s`,
-                '--p-delay': `${pt.delay}s`,
-                '--p-drift': `${pt.drift}px`,
-                '--p-rot': `${pt.rot}deg`,
-                '--p-opacity': `${pt.opacity}`,
-              } as React.CSSProperties
-            }
-          />
-        ))}
-      </div>
+      {particles.map((pt) => (
+        <span
+          key={`${season}-${theme}-${pt.id}`}
+          className="season-particle"
+          style={
+            {
+              left: `${pt.left}%`,
+              width: `${pt.w}px`,
+              height: `${pt.h}px`,
+              backgroundColor: pt.color,
+              boxShadow:
+                season === 'summer' && isDark
+                  ? '0 0 10px rgba(253, 224, 71, 0.95)'
+                  : season === 'winter'
+                  ? '0 0 4px rgba(255, 255, 255, 0.85)'
+                  : 'none',
+              borderRadius: '0px',
+              '--p-duration': `${pt.duration}s`,
+              '--p-delay': `${pt.delay}s`,
+              '--p-drift': `${pt.drift}px`,
+              '--p-rot': `${pt.rot}deg`,
+              '--p-opacity': `${pt.opacity}`,
+            } as React.CSSProperties
+          }
+        />
+      ))}
     </div>
   );
 };

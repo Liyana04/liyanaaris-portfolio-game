@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { ArrowUpRight, Check } from 'lucide-react';
 import { SHOPS, WORLD_HEIGHT, WORLD_WIDTH } from '../data/portfolioData';
 import type { Season, ShopId, ThemeMode } from '../types/game';
-import { renderPixelWorld } from '../utils/pixelWorldRenderer';
+import { PX_H, PX_W, renderPixelWorld } from '../utils/pixelWorldRenderer';
 import { BackgroundTrain } from './BackgroundTrain';
 import { PlatformLayer } from './PlatformLayer';
 
@@ -43,7 +43,9 @@ export const PixelWorldCanvas: React.FC<PixelWorldCanvasProps> = ({
       {/* Layer 1: Unified handcrafted 450×260 pixel-art scene scaled 4× crisply */}
       <canvas
         ref={canvasRef}
-        className="pixel-art block h-full w-full"
+        width={PX_W}
+        height={PX_H}
+        className="pixel-art relative z-0 block h-full w-full"
         aria-label={`Interactive pixel-art cyberpunk city and floating sky islands in ${season} ${theme} mode`}
       />
 

@@ -8,7 +8,7 @@ import { Award } from 'lucide-react';
 import { GhostCharacter } from './components/GhostCharacter';
 import { HudOverlay } from './components/HudOverlay';
 import { PixelWorldCanvas } from './components/PixelWorldCanvas';
-import { SeasonAtmosphere } from './components/SeasonAtmosphere';
+import { SeasonAtmosphere, SeasonWeatherOverlay } from './components/SeasonAtmosphere';
 import { ShopModal } from './components/ShopModal';
 import { StartOverlay } from './components/StartOverlay';
 import {
@@ -352,8 +352,9 @@ export default function App() {
     return () => window.cancelAnimationFrame(rafId);
   }, [collectOrb, recordSkyJump, showToast]);
 
-  // Responsive scaling + smooth horizontal & vertical camera tracking
-  const scale = Math.min(1.05, Math.max(0.6, viewport.h / 880));
+  // Responsive edge-to-edge cover scaling so laptops, desktops & phones never show side/top gaps
+  const coverScale = Math.max(viewport.w / WORLD_WIDTH, viewport.h / WORLD_HEIGHT);
+  const scale = Math.max(0.58, coverScale);
   const scaledWorldWidth = WORLD_WIDTH * scale;
   const scaledWorldHeight = WORLD_HEIGHT * scale;
 
@@ -392,13 +393,13 @@ export default function App() {
     save.visitedShops.length > 0 || save.collectedOrbs.length > 0;
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden select-none">
+    <main className="relative h-[100dvh] w-screen overflow-hidden select-none">
       {/* Live atmospheric sky, clouds, sun/moon & 4-season particle layer */}
       <SeasonAtmosphere season={save.season} theme={save.theme} />
 
-      {/* Camera-scaled interactive pixel world */}
+      {/* Camera-scaled interactive pixel world (isolated above sky backdrop!) */}
       <div
-        className="absolute left-0 top-0 origin-top-left"
+        className="absolute left-0 top-0 z-10 origin-top-left"
         onClick={handleWorldClick}
         style={{
           width: `${WORLD_WIDTH}px`,
@@ -462,6 +463,9 @@ export default function App() {
           onClick={handleGhostClick}
         />
       </div>
+
+      {/* Transparent falling weather particles & seasonal shimmer floating over the city */}
+      <SeasonWeatherOverlay season={save.season} theme={save.theme} />
 
       {/* Game HUD (shown once player presses Start) */}
       {hasStarted && (
