@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ArrowUp,
   Check,
+  CloudRain,
   Compass,
   Moon,
   RotateCcw,
@@ -29,9 +30,11 @@ interface HudOverlayProps {
   unlockedAchievements: string[];
   season: Season;
   theme: ThemeMode;
+  rainEnabled: boolean;
   soundEnabled: boolean;
   onSeasonChange: (season: Season) => void;
   onToggleTheme: () => void;
+  onToggleRain: () => void;
   onToggleSound: () => void;
   onOpenShop: (id: ShopId) => void;
   onResetProgress: () => void;
@@ -50,9 +53,11 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   unlockedAchievements,
   season,
   theme,
+  rainEnabled,
   soundEnabled,
   onSeasonChange,
   onToggleTheme,
+  onToggleRain,
   onToggleSound,
   onOpenShop,
   onResetProgress,
@@ -287,6 +292,20 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             <span className="h-4 w-px bg-slate-900/12 dark:bg-white/15" aria-hidden="true" />
             <button
               type="button"
+              onClick={onToggleRain}
+              aria-label={rainEnabled ? 'Turn off rain mode' : 'Turn on rain mode'}
+              aria-pressed={rainEnabled}
+              title={rainEnabled ? 'Turn off rain mode' : 'Turn on rain mode'}
+              className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+                rainEnabled
+                  ? 'bg-sky-500/20 text-sky-600 dark:bg-sky-400/25 dark:text-sky-300'
+                  : 'hover:bg-slate-100 dark:hover:bg-white/10'
+              }`}
+            >
+              <CloudRain className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
               onClick={onToggleTheme}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
               className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-white/10"
@@ -333,6 +352,21 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             </div>
 
             <span className="mx-0.5 h-5 w-px bg-slate-900/12 dark:bg-white/15" aria-hidden="true" />
+
+            <button
+              type="button"
+              onClick={onToggleRain}
+              aria-label={rainEnabled ? 'Turn off rain mode' : 'Turn on rain mode'}
+              aria-pressed={rainEnabled}
+              title={rainEnabled ? 'Turn off rain mode' : 'Turn on rain mode'}
+              className={`flex h-10 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                rainEnabled
+                  ? 'bg-sky-500/20 text-sky-600 dark:bg-sky-400/25 dark:text-sky-300'
+                  : 'hover:bg-slate-100 dark:hover:bg-white/10'
+              }`}
+            >
+              <CloudRain className="h-4 w-4" />
+            </button>
 
             <button
               type="button"

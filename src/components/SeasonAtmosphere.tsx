@@ -4,6 +4,7 @@ import type { Season, ThemeMode } from '../types/game';
 interface SeasonAtmosphereProps {
   season: Season;
   theme: ThemeMode;
+  rainEnabled?: boolean;
 }
 
 interface ParticleConfig {
@@ -17,6 +18,15 @@ interface ParticleConfig {
   rot: number;
   opacity: number;
   color: string;
+}
+
+interface RainDropConfig {
+  id: number;
+  left: number;
+  h: number;
+  duration: number;
+  delay: number;
+  opacity: number;
 }
 
 const BACKDROP_GRADIENTS: Record<Season, Record<ThemeMode, string>> = {
@@ -39,18 +49,31 @@ const BACKDROP_GRADIENTS: Record<Season, Record<ThemeMode, string>> = {
 };
 
 /** Sky gradient backdrop isolated strictly behind the pixel city canvas (z-0) */
-export const SeasonAtmosphere: React.FC<SeasonAtmosphereProps> = ({ season, theme }) => {
+export const SeasonAtmosphere: React.FC<SeasonAtmosphereProps> = ({
+  season,
+  theme,
+  rainEnabled = false,
+}) => {
+  const rainBackdrop =
+    theme === 'dark'
+      ? 'linear-gradient(180deg, #070b18 0%, #131c33 50%, #1d2c4a 82%, #0c1020 100%)'
+      : 'linear-gradient(180deg, #4a5c78 0%, #6b7f9c 50%, #9ab0c7 82%, #3b4557 100%)';
+
   return (
     <div
       className="pointer-events-none absolute inset-0 z-0 isolate overflow-hidden transition-all duration-500"
-      style={{ background: BACKDROP_GRADIENTS[season][theme] }}
+      style={{ background: rainEnabled ? rainBackdrop : BACKDROP_GRADIENTS[season][theme] }}
       aria-hidden="true"
     />
   );
 };
 
-/** Transparent pixel weather particles & subtle seasonal tint floating over the city (z-20) */
-export const SeasonWeatherOverlay: React.FC<SeasonAtmosphereProps> = ({ season, theme }) => {
+/** Transparent pixel weather particles, optional diagonal rain streaks & splashes floating over the city (z-20) */
+export const SeasonWeatherOverlay: React.FC<SeasonAtmosphereProps> = ({
+  season,
+  theme,
+  rainEnabled = false,
+}) => {
   const isDark = theme === 'dark';
 
   const particles = useMemo<ParticleConfig[]>(() => {
@@ -107,13 +130,57 @@ export const SeasonWeatherOverlay: React.FC<SeasonAtmosphereProps> = ({ season, 
     });
   }, [season, isDark]);
 
+  const rainDrops = useMemo<RainDropConfig[]>(() => {
+    return Array.from({ length: 68 }, (_, i) => {
+      const r1 = (((i + 3) * 9301 + 49297) % 233280) / 233280;
+      const r2 = (((i + 11) * 4321 + 12345) % 233280) / 233280;
+      const r3 = (((i + 19) * 7919 + 31337) % 233280) / 233280;
+      return {
+        id: i,
+        left: Math.round(r1 * 106),
+        h: 12 + Math.round(r2 * 14),
+        duration: 0.58 + r3 * 0.38,
+        delay: -(r2 * 2),
+        opacity: isDark ? 0.48 + r3 * 0.34 : 0.52 + r3 * 0.3,
+      };
+    });
+  }, [isDark]);
+
+  const splashes = useMemo(
+    () =>
+      Array.from({ length: 18 }, (_, i) => {
+        const r1 = (((i + 5) * 9301 + 49297) % 233280) / 233280;
+        const r2 = (((i + 17) * 4321 + 12345) % 233280) / 233280;
+        return {
+          id: i,
+          left: 4 + Math.round(r1 * 92),
+          bottom: 10 + Math.round(r2 * 26),
+          duration: 0.9 + r1 * 0.9,
+          delay: -(r2 * 2),
+        };
+      }),
+    []
+  );
+
   return (
     <div
       className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
       aria-hidden="true"
     >
-      {/* Light mode diagonal sunlit sky shafts for clear contrast against Dark mode */}
-      {!isDark && (season === 'summer' || season === 'spring' || season === 'autumn') && (
+      {/* Cool overcast tint when Rain Mode is active */}
+      {rainEnabled && (
+        <div
+          className="absolute inset-0 transition-opacity duration-500"
+          style={{
+            background: isDark
+              ? 'linear-gradient(180deg, rgba(14,26,56,0.38) 0%, rgba(16,32,62,0.22) 55%, rgba(9,16,34,0.32) 100%)'
+              : 'linear-gradient(180deg, rgba(56,78,108,0.30) 0%, rgba(71,94,125,0.16) 60%, rgba(51,65,85,0.22) 100%)',
+          }}
+        />
+      )}
+
+      {/* Light mode diagonal sunlit sky shafts (hidden during rain) */}
+      {!rainEnabled && !isDark && (season === 'summer' || season === 'spring' || season === 'autumn') && (
         <div
           className="absolute inset-0 opacity-30"
           style={{
@@ -124,49 +191,93 @@ export const SeasonWeatherOverlay: React.FC<SeasonAtmosphereProps> = ({ season, 
       )}
 
       {/* Subtle seasonal atmospheric radial glow */}
-      <div
-        className="absolute inset-0 transition-colors duration-500"
-        style={{
-          background:
-            season === 'winter'
-              ? isDark
-                ? 'radial-gradient(circle at 50% 0%, rgba(186,230,253,0.14), transparent 60%)'
-                : 'radial-gradient(circle at 50% 0%, rgba(240,249,255,0.24), transparent 65%)'
-              : season === 'autumn'
-              ? 'radial-gradient(circle at 80% 10%, rgba(251,146,60,0.16), transparent 55%)'
-              : season === 'spring'
-              ? 'radial-gradient(circle at 20% 10%, rgba(249,168,212,0.14), transparent 55%)'
-              : 'transparent',
-        }}
-      />
-
-      {/* Crisp pixel weather particles over the scene */}
-      {particles.map((pt) => (
-        <span
-          key={`${season}-${theme}-${pt.id}`}
-          className="season-particle"
-          style={
-            {
-              left: `${pt.left}%`,
-              width: `${pt.w}px`,
-              height: `${pt.h}px`,
-              backgroundColor: pt.color,
-              boxShadow:
-                season === 'summer' && isDark
-                  ? '0 0 10px rgba(253, 224, 71, 0.95)'
-                  : season === 'winter'
-                  ? '0 0 4px rgba(255, 255, 255, 0.85)'
-                  : 'none',
-              borderRadius: '0px',
-              '--p-duration': `${pt.duration}s`,
-              '--p-delay': `${pt.delay}s`,
-              '--p-drift': `${pt.drift}px`,
-              '--p-rot': `${pt.rot}deg`,
-              '--p-opacity': `${pt.opacity}`,
-            } as React.CSSProperties
-          }
+      {!rainEnabled && (
+        <div
+          className="absolute inset-0 transition-colors duration-500"
+          style={{
+            background:
+              season === 'winter'
+                ? isDark
+                  ? 'radial-gradient(circle at 50% 0%, rgba(186,230,253,0.14), transparent 60%)'
+                  : 'radial-gradient(circle at 50% 0%, rgba(240,249,255,0.24), transparent 65%)'
+                : season === 'autumn'
+                ? 'radial-gradient(circle at 80% 10%, rgba(251,146,60,0.16), transparent 55%)'
+                : season === 'spring'
+                ? 'radial-gradient(circle at 20% 10%, rgba(249,168,212,0.14), transparent 55%)'
+                : 'transparent',
+          }}
         />
-      ))}
+      )}
+
+      {/* Rain Mode: crisp diagonal pixel rain streaks + ground splash ripples */}
+      {rainEnabled ? (
+        <>
+          {rainDrops.map((drop) => (
+            <span
+              key={`rain-${drop.id}`}
+              className="rain-drop"
+              style={
+                {
+                  left: `${drop.left}%`,
+                  width: '2px',
+                  height: `${drop.h}px`,
+                  background: isDark
+                    ? 'linear-gradient(180deg, rgba(186,230,253,0) 0%, rgba(186,230,253,0.92) 100%)'
+                    : 'linear-gradient(180deg, rgba(224,242,254,0) 0%, rgba(240,249,255,0.96) 100%)',
+                  '--r-duration': `${drop.duration}s`,
+                  '--r-delay': `${drop.delay}s`,
+                  '--r-opacity': `${drop.opacity}`,
+                } as React.CSSProperties
+              }
+            />
+          ))}
+          {splashes.map((sp) => (
+            <span
+              key={`splash-${sp.id}`}
+              className="rain-splash rounded-full"
+              style={
+                {
+                  left: `${sp.left}%`,
+                  bottom: `${sp.bottom}px`,
+                  width: '12px',
+                  height: '2px',
+                  backgroundColor: isDark ? '#bae6fd' : '#f0f9ff',
+                  '--s-duration': `${sp.duration}s`,
+                  '--s-delay': `${sp.delay}s`,
+                } as React.CSSProperties
+              }
+            />
+          ))}
+        </>
+      ) : (
+        /* Normal seasonal pixel particles */
+        particles.map((pt) => (
+          <span
+            key={`${season}-${theme}-${pt.id}`}
+            className="season-particle"
+            style={
+              {
+                left: `${pt.left}%`,
+                width: `${pt.w}px`,
+                height: `${pt.h}px`,
+                backgroundColor: pt.color,
+                boxShadow:
+                  season === 'summer' && isDark
+                    ? '0 0 10px rgba(253, 224, 71, 0.95)'
+                    : season === 'winter'
+                    ? '0 0 4px rgba(255, 255, 255, 0.85)'
+                    : 'none',
+                borderRadius: '0px',
+                '--p-duration': `${pt.duration}s`,
+                '--p-delay': `${pt.delay}s`,
+                '--p-drift': `${pt.drift}px`,
+                '--p-rot': `${pt.rot}deg`,
+                '--p-opacity': `${pt.opacity}`,
+              } as React.CSSProperties
+            }
+          />
+        ))
+      )}
     </div>
   );
 };

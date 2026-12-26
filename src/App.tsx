@@ -29,7 +29,7 @@ import {
   advanceTrain,
   stepGhostPhysics,
 } from './utils/physics';
-import { sfx } from './utils/sound';
+import { setRainAmbience, sfx } from './utils/sound';
 
 interface Toast {
   id: number;
@@ -74,6 +74,7 @@ export default function App() {
     recordSkyJump,
     setSeason,
     setTheme,
+    toggleRain,
     toggleSound,
     updateNoteDraft,
     resetProgress,
@@ -82,6 +83,13 @@ export default function App() {
   useEffect(() => {
     soundEnabledRef.current = save.soundEnabled;
   }, [save.soundEnabled]);
+
+  useEffect(() => {
+    setRainAmbience(hasStarted && save.rainEnabled && save.soundEnabled);
+    return () => {
+      setRainAmbience(false);
+    };
+  }, [hasStarted, save.rainEnabled, save.soundEnabled]);
 
   // Physics refs for silky 60fps loop without re-rendering heavy components unnecessarily
   const trainDomRef = useRef<HTMLDivElement | null>(null);
@@ -203,6 +211,12 @@ export default function App() {
     },
     [setSeason]
   );
+
+  const handleToggleRain = useCallback(() => {
+    const next = !save.rainEnabled;
+    toggleRain();
+    sfx.rainToggle(soundEnabledRef.current, next);
+  }, [save.rainEnabled, toggleRain]);
 
   // Keyboard controls
   useEffect(() => {
@@ -395,7 +409,7 @@ export default function App() {
   return (
     <main className="relative h-[100dvh] w-screen overflow-hidden select-none">
       {/* Live atmospheric sky, clouds, sun/moon & 4-season particle layer */}
-      <SeasonAtmosphere season={save.season} theme={save.theme} />
+      <SeasonAtmosphere season={save.season} theme={save.theme} rainEnabled={save.rainEnabled} />
 
       {/* Camera-scaled interactive pixel world (isolated above sky backdrop!) */}
       <div
@@ -460,12 +474,13 @@ export default function App() {
           shadowY={renderState.shadowY}
           theme={save.theme}
           season={save.season}
+          rainEnabled={save.rainEnabled}
           onClick={handleGhostClick}
         />
       </div>
 
       {/* Transparent falling weather particles & seasonal shimmer floating over the city */}
-      <SeasonWeatherOverlay season={save.season} theme={save.theme} />
+      <SeasonWeatherOverlay season={save.season} theme={save.theme} rainEnabled={save.rainEnabled} />
 
       {/* Game HUD (shown once player presses Start) */}
       {hasStarted && (
@@ -476,9 +491,11 @@ export default function App() {
           unlockedAchievements={save.unlockedAchievements}
           season={save.season}
           theme={save.theme}
+          rainEnabled={save.rainEnabled}
           soundEnabled={save.soundEnabled}
           onSeasonChange={handleSeasonChange}
           onToggleTheme={() => setTheme(save.theme === 'dark' ? 'light' : 'dark')}
+          onToggleRain={handleToggleRain}
           onToggleSound={toggleSound}
           onOpenShop={handleOpenShop}
           onResetProgress={resetProgress}

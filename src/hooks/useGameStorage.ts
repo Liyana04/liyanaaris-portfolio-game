@@ -14,6 +14,7 @@ const DEFAULT_SAVE: SaveData = {
   bonusXp: 0,
   theme: 'dark',
   season: 'spring',
+  rainEnabled: false,
   soundEnabled: true,
   savedNoteDraft: {
     name: '',
@@ -35,6 +36,7 @@ function readSave(): SaveData {
       collectedOrbs: Array.isArray(parsed.collectedOrbs) ? parsed.collectedOrbs : [],
       seasonsTried: Array.isArray(parsed.seasonsTried) && parsed.seasonsTried.length > 0 ? parsed.seasonsTried : ['spring'],
       unlockedAchievements: Array.isArray(parsed.unlockedAchievements) ? parsed.unlockedAchievements : [],
+      rainEnabled: Boolean(parsed.rainEnabled),
       savedNoteDraft: {
         ...DEFAULT_SAVE.savedNoteDraft,
         ...(parsed.savedNoteDraft ?? {}),
@@ -178,6 +180,10 @@ export function useGameStorage(onAchievement: (achievementId: string) => void) {
     setSave((prev) => ({ ...prev, theme }));
   }, []);
 
+  const toggleRain = useCallback(() => {
+    setSave((prev) => ({ ...prev, rainEnabled: !prev.rainEnabled }));
+  }, []);
+
   const toggleSound = useCallback(() => {
     setSave((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }));
   }, []);
@@ -197,6 +203,7 @@ export function useGameStorage(onAchievement: (achievementId: string) => void) {
       ...DEFAULT_SAVE,
       theme: prev.theme,
       season: prev.season,
+      rainEnabled: prev.rainEnabled,
       soundEnabled: prev.soundEnabled,
     }));
   }, []);
@@ -210,6 +217,7 @@ export function useGameStorage(onAchievement: (achievementId: string) => void) {
     recordSkyJump,
     setSeason,
     setTheme,
+    toggleRain,
     toggleSound,
     updateNoteDraft,
     resetProgress,

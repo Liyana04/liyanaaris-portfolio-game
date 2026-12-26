@@ -96,6 +96,7 @@ export interface SaveData {
   bonusXp: number;
   theme: ThemeMode;
   season: Season;
+  rainEnabled: boolean;
   soundEnabled: boolean;
   savedNoteDraft: {
     name: string;

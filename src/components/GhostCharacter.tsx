@@ -12,6 +12,7 @@ interface GhostCharacterProps {
   shadowY: number;
   theme: ThemeMode;
   season?: Season;
+  rainEnabled?: boolean;
   onClick: () => void;
 }
 
@@ -20,6 +21,13 @@ const ACCESSORY_COLOR: Record<Season, [string, string]> = {
   summer: ['#34d399', '#a7f3d0'],
   autumn: ['#f97316', '#fed7aa'],
   winter: ['#38bdf8', '#e0f2fe'],
+};
+
+const UMBRELLA_COLOR: Record<Season, { dark: string; main: string; light: string; rim: string }> = {
+  spring: { dark: '#be185d', main: '#f472b6', light: '#fbcfe8', rim: '#831843' },
+  summer: { dark: '#059669', main: '#34d399', light: '#a7f3d0', rim: '#064e3b' },
+  autumn: { dark: '#c2410c', main: '#fb923c', light: '#fed7aa', rim: '#7c2d12' },
+  winter: { dark: '#0284c7', main: '#38bdf8', light: '#e0f2fe', rim: '#0c4a6e' },
 };
 
 export const GhostCharacter: React.FC<GhostCharacterProps> = ({
@@ -33,12 +41,14 @@ export const GhostCharacter: React.FC<GhostCharacterProps> = ({
   shadowY,
   theme,
   season = 'spring',
+  rainEnabled = false,
   onClick,
 }) => {
   const heightAboveGround = Math.max(0, shadowY - y);
   const shadowScale = Math.max(0.32, 1 - heightAboveGround / 300);
   const shadowOpacity = Math.max(0.14, 0.44 - heightAboveGround / 480);
   const [accDark, accLight] = ACCESSORY_COLOR[season];
+  const umb = UMBRELLA_COLOR[season];
 
   return (
     <>
@@ -46,10 +56,10 @@ export const GhostCharacter: React.FC<GhostCharacterProps> = ({
       <div
         className="pointer-events-none absolute left-0 top-0 z-20 rounded-full bg-slate-950"
         style={{
-          width: '48px',
+          width: rainEnabled ? '58px' : '48px',
           height: '10px',
           opacity: shadowOpacity,
-          transform: `translate3d(${x - 24}px, ${shadowY - 5}px, 0) scaleX(${shadowScale})`,
+          transform: `translate3d(${x - (rainEnabled ? 29 : 24)}px, ${shadowY - 5}px, 0) scaleX(${shadowScale})`,
         }}
         aria-hidden="true"
       />
@@ -62,12 +72,14 @@ export const GhostCharacter: React.FC<GhostCharacterProps> = ({
           transform: `translate3d(${x - 31}px, ${y - 68}px, 0)`,
         }}
       >
-        {/* Curved pixel speech bubble */}
+        {/* Curved pixel speech bubble (floats cleanly above umbrella during rain!) */}
         {speech && (
           <div
             role="status"
             aria-live="polite"
-            className="animate-prompt-pop pointer-events-none absolute -top-3 left-1/2 z-40 w-56 -translate-x-1/2 -translate-y-full rounded-xl border-2 border-slate-900 bg-[#fffdf7] px-3.5 py-2 text-center text-xs font-medium leading-snug text-slate-900 shadow-[4px_4px_0_rgba(15,23,42,0.35)] dark:border-white/80 dark:bg-[#10142e] dark:text-slate-100"
+            className={`animate-prompt-pop pointer-events-none absolute left-1/2 z-40 w-56 -translate-x-1/2 -translate-y-full rounded-xl border-2 border-slate-900 bg-[#fffdf7] px-3.5 py-2 text-center text-xs font-medium leading-snug text-slate-900 shadow-[4px_4px_0_rgba(15,23,42,0.35)] dark:border-white/80 dark:bg-[#10142e] dark:text-slate-100 ${
+              rainEnabled ? '-top-14' : '-top-3'
+            }`}
           >
             {speech}
             <span
@@ -92,6 +104,64 @@ export const GhostCharacter: React.FC<GhostCharacterProps> = ({
             className={`relative ${spinKey > 0 ? 'animate-ghost-spin' : ''}`}
           >
             <div className={isGrounded ? 'animate-ghost-bob' : ''}>
+              {/* Seasonal Pixel-Art Umbrella held overhead when Rain Mode is active */}
+              {rainEnabled && (
+                <svg
+                  viewBox="0 0 34 26"
+                  className="pixel-art pointer-events-none absolute -top-[42px] left-1/2 z-20 h-[66px] w-[86px] -translate-x-1/2 transition-transform duration-150"
+                  shapeRendering="crispEdges"
+                  style={{
+                    transform: `translateX(${facing === 'left' ? '-53%' : '-47%'}) scaleX(${
+                      facing === 'left' ? -1 : 1
+                    }) rotate(${isMoving ? 4 : 0}deg)`,
+                  }}
+                  aria-hidden="true"
+                >
+                  {/* Little rain bead tip / finial */}
+                  <rect x="16" y="0" width="2" height="2" fill={umb.rim} />
+                  <rect x="17" y="0" width="1" height="1" fill="#e0f2fe" />
+
+                  {/* Outer dark outline dome */}
+                  <path
+                    d="M11 2h12v1h4v2h3v2h2v3h1v3H1v-3h1V7h2V5h3V3h4z"
+                    fill={umb.rim}
+                  />
+                  {/* Main seasonal canopy */}
+                  <path
+                    d="M11 3h12v1h4v2h2v2h2v3H3V8h2V6h2V4h4z"
+                    fill={umb.main}
+                  />
+                  {/* Right-side shaded panel */}
+                  <rect x="21" y="4" width="6" height="7" fill={umb.dark} />
+                  <rect x="27" y="6" width="3" height="5" fill={umb.dark} />
+                  <rect x="19" y="10" width="12" height="1" fill={umb.dark} />
+                  {/* Left-side specular glossy highlight */}
+                  <path d="M10 4h6v2h-4v2H8V6h2z" fill={umb.light} />
+                  <rect x="6" y="7" width="3" height="2" fill={umb.light} />
+                  <rect x="12" y="4" width="2" height="1" fill="#ffffff" />
+                  <rect x="10" y="5" width="2" height="1" fill="#ffffff" />
+                  {/* Vertical canopy rib lines */}
+                  <rect x="11" y="4" width="1" height="7" fill={umb.dark} opacity="0.55" />
+                  <rect x="22" y="4" width="1" height="7" fill={umb.rim} opacity="0.45" />
+                  {/* Cute scalloped bottom edge */}
+                  <rect x="2" y="11" width="5" height="2" fill={umb.main} />
+                  <rect x="8" y="11" width="5" height="2" fill={umb.main} />
+                  <rect x="14" y="11" width="6" height="2" fill={umb.main} />
+                  <rect x="21" y="11" width="5" height="2" fill={umb.dark} />
+                  <rect x="27" y="11" width="5" height="2" fill={umb.dark} />
+                  <rect x="1" y="12" width="32" height="1" fill={umb.rim} opacity="0.7" />
+                  {/* Tiny sparkling water droplets rolling off edge */}
+                  <rect x="3" y="14" width="1" height="2" fill="#bae6fd" />
+                  <rect x="30" y="15" width="1" height="2" fill="#e0f2fe" />
+                  {/* Wooden/metal umbrella shaft down to ghost's waving hand */}
+                  <rect x="19" y="13" width="2" height="10" fill="#4d2c1e" />
+                  <rect x="19" y="13" width="1" height="10" fill="#92400e" />
+                  {/* Curved J-handle grip */}
+                  <rect x="19" y="23" width="4" height="2" fill="#3b1d12" />
+                  <rect x="21" y="21" width="2" height="3" fill="#4d2c1e" />
+                </svg>
+              )}
+
               {/* Ethereal night glow */}
               {theme === 'dark' && (
                 <div
@@ -146,11 +216,20 @@ export const GhostCharacter: React.FC<GhostCharacterProps> = ({
                 />
                 <rect x="17" y="9" width="2" height="9" fill={theme === 'dark' ? '#c7d2fe' : '#dbeafe'} />
 
-                {/* Cute waving side nub hands */}
+                {/* Cute waving side nub hands (right arm tucked near umbrella shaft when raining!) */}
                 <rect x="2" y="13" width="2" height="3" fill={theme === 'dark' ? '#26234d' : '#334155'} />
                 <rect x="3" y="14" width="2" height="2" fill="#e0e7ff" />
-                <rect x="20" y="12" width="2" height="3" fill={theme === 'dark' ? '#26234d' : '#334155'} />
-                <rect x="19" y="13" width="2" height="2" fill="#ffffff" />
+                {rainEnabled ? (
+                  <>
+                    <rect x="19" y="11" width="3" height="3" fill={theme === 'dark' ? '#26234d' : '#334155'} />
+                    <rect x="19" y="12" width="2" height="2" fill="#ffffff" />
+                  </>
+                ) : (
+                  <>
+                    <rect x="20" y="12" width="2" height="3" fill={theme === 'dark' ? '#26234d' : '#334155'} />
+                    <rect x="19" y="13" width="2" height="2" fill="#ffffff" />
+                  </>
+                )}
 
                 {/* Expressive sparkling pixel eyes */}
                 <rect x="8" y="11" width="2" height="3" fill="#1e1b4b" />

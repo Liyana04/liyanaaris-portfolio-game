@@ -94,4 +94,74 @@ export const sfx = {
     playTone(783.99, 783.99, 0.1, 0.07, 'triangle', 0.16);
     playTone(1046.5, 1046.5, 0.28, 0.08, 'sine', 0.25);
   },
+  rainToggle(enabled: boolean, on: boolean) {
+    if (!enabled) return;
+    if (on) {
+      playTone(520, 690, 0.09, 0.045, 'sine', 0);
+      playTone(390, 560, 0.11, 0.035, 'triangle', 0.06);
+    } else {
+      playTone(620, 410, 0.09, 0.04, 'sine', 0);
+    }
+  },
 };
+
+let rainSource: AudioBufferSourceNode | null = null;
+let rainGain: GainNode | null = null;
+
+export function setRainAmbience(active: boolean) {
+  if (typeof window === 'undefined') return;
+  if (!active) {
+    if (rainSource) {
+      try {
+        rainSource.stop();
+        rainSource.disconnect();
+      } catch {
+        // Ignore already-stopped node
+      }
+      rainSource = null;
+    }
+    if (rainGain) {
+      rainGain.disconnect();
+      rainGain = null;
+    }
+    return;
+  }
+
+  const ctx = getContext();
+  if (!ctx || rainSource) return;
+
+  const sampleRate = ctx.sampleRate;
+  const bufferSize = sampleRate * 2;
+  const buffer = ctx.createBuffer(1, bufferSize, sampleRate);
+  const data = buffer.getChannelData(0);
+  // Soft pink-ish filtered rain noise
+  let b0 = 0;
+  let b1 = 0;
+  for (let i = 0; i < bufferSize; i++) {
+    const white = Math.random() * 2 - 1;
+    b0 = 0.92 * b0 + white * 0.08;
+    b1 = 0.85 * b1 + b0 * 0.25;
+    data[i] = b1 * 0.65;
+  }
+
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = 1150;
+  filter.Q.value = 0.55;
+
+  const gain = ctx.createGain();
+  gain.gain.value = 0.035;
+
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  source.start();
+
+  rainSource = source;
+  rainGain = gain;
+}
+
