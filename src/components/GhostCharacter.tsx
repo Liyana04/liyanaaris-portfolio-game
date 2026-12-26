@@ -62,16 +62,16 @@ export const GhostCharacter: React.FC<GhostCharacterProps> = ({
           transform: `translate3d(${x - 31}px, ${y - 68}px, 0)`,
         }}
       >
-        {/* Crisp pixel speech bubble */}
+        {/* Curved pixel speech bubble */}
         {speech && (
           <div
             role="status"
             aria-live="polite"
-            className="animate-prompt-pop pointer-events-none absolute -top-3 left-1/2 z-40 w-56 -translate-x-1/2 -translate-y-full border-2 border-slate-900 bg-[#fffdf7] px-3.5 py-2 text-center text-xs font-medium leading-snug text-slate-900 shadow-[4px_4px_0_rgba(15,23,42,0.35)] dark:border-white/80 dark:bg-[#10142e] dark:text-slate-100"
+            className="animate-prompt-pop pointer-events-none absolute -top-3 left-1/2 z-40 w-56 -translate-x-1/2 -translate-y-full rounded-xl border-2 border-slate-900 bg-[#fffdf7] px-3.5 py-2 text-center text-xs font-medium leading-snug text-slate-900 shadow-[4px_4px_0_rgba(15,23,42,0.35)] dark:border-white/80 dark:bg-[#10142e] dark:text-slate-100"
           >
             {speech}
             <span
-              className="absolute -bottom-2 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-slate-900 bg-[#fffdf7] dark:border-white/80 dark:bg-[#10142e]"
+              className="absolute -bottom-[7px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 rounded-br-sm border-b-2 border-r-2 border-slate-900 bg-[#fffdf7] dark:border-white/80 dark:bg-[#10142e]"
               aria-hidden="true"
             />
           </div>

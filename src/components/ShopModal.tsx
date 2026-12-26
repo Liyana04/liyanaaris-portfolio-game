@@ -137,14 +137,26 @@ export const ShopModal: React.FC<ShopModalProps> = ({
     const prev = document.activeElement as HTMLElement | null;
     closeBtnRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (e.key === 'ArrowLeft') {
+        const idx = SHOPS.findIndex((s) => s.id === shopId);
+        onSelectShop(SHOPS[(idx - 1 + SHOPS.length) % SHOPS.length].id);
+      } else if (e.key === 'ArrowRight') {
+        const idx = SHOPS.findIndex((s) => s.id === shopId);
+        onSelectShop(SHOPS[(idx + 1) % SHOPS.length].id);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       prev?.focus?.();
     };
-  }, [shopId, onClose]);
+  }, [shopId, onClose, onSelectShop]);
 
   if (!shopId) return null;
 
@@ -217,7 +229,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="inline-flex h-8 w-8 items-center justify-center text-slate-600 transition-colors hover:bg-slate-900/8 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-900/8 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
           >
             <X className="h-5 w-5" strokeWidth={2.25} />
           </button>
@@ -580,7 +592,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                       <button
                         type="button"
                         onClick={handleCopyDraft}
-                        className="inline-flex items-center gap-2 border-2 border-slate-950 bg-slate-950 px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800 dark:border-white dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200"
+                        className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border-2 border-slate-950 bg-slate-950 px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-white dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200"
                       >
                         {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                         <span>{copied ? 'Copied' : 'Copy message'}</span>

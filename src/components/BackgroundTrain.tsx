@@ -1,10 +1,8 @@
 import React, { forwardRef } from 'react';
 import type { Season, ThemeMode } from '../types/game';
-import { VIADUCT_PY, PX_SCALE } from '../utils/pixelWorldRenderer';
+import { TRAIN_HEIGHT, TRAIN_TOP_Y, TRAIN_WIDTH } from '../utils/physics';
 
-export const TRAIN_WIDTH = 438; // 3 * 142 + 2 * 6 couplers
-export const TRAIN_HEIGHT = 42;
-export const TRAIN_TOP_Y = VIADUCT_PY * PX_SCALE - TRAIN_HEIGHT + 2; // 504
+export { TRAIN_WIDTH, TRAIN_HEIGHT, TRAIN_TOP_Y };
 
 interface BackgroundTrainProps {
   theme: ThemeMode;

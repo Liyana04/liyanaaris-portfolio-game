@@ -46,7 +46,7 @@ export const StartOverlay: React.FC<StartOverlayProps> = ({
         <button
           type="button"
           onClick={onStart}
-          className="mt-7 inline-flex min-h-[46px] items-center justify-center gap-2.5 border-2 border-slate-950 bg-emerald-400 px-8 py-2.5 font-display text-lg font-bold text-slate-950 shadow-[4px_4px_0_#0f172a] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-emerald-300 active:translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-white"
+          className="mt-7 inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-xl border-2 border-slate-950 bg-emerald-400 px-8 py-2.5 font-display text-lg font-bold text-slate-950 shadow-[4px_4px_0_#0f172a] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-emerald-300 active:translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-white"
         >
           <Play className="h-4 w-4 fill-slate-950" />
           <span>{hasProgress ? 'Continue Playing' : 'Start Playing'}</span>

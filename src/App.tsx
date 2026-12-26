@@ -5,7 +5,6 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Award } from 'lucide-react';
-import { TRAIN_TOP_Y, TRAIN_WIDTH } from './components/BackgroundTrain';
 import { GhostCharacter } from './components/GhostCharacter';
 import { HudOverlay } from './components/HudOverlay';
 import { PixelWorldCanvas } from './components/PixelWorldCanvas';
@@ -24,15 +23,13 @@ import {
 } from './data/portfolioData';
 import { useGameStorage } from './hooks/useGameStorage';
 import type { Season, ShopId } from './types/game';
+import {
+  DOUBLE_JUMP_VELOCITY,
+  JUMP_VELOCITY,
+  advanceTrain,
+  stepGhostPhysics,
+} from './utils/physics';
 import { sfx } from './utils/sound';
-
-const GRAVITY = 1520;
-const MOVE_SPEED = 310;
-const JUMP_VELOCITY = -635;
-const DOUBLE_JUMP_VELOCITY = -575;
-const TRAIN_SPEED = 104;
-const TRAIN_START_X = -TRAIN_WIDTH - 80;
-const TRAIN_END_X = WORLD_WIDTH + 140;
 
 interface Toast {
   id: number;
@@ -259,33 +256,19 @@ export default function App() {
       lastTime = now;
 
       // Advance moving train smoothly (stays parked if reduced-motion enabled)
-      const prevTrainX = trainXRef.current;
-      let trainDelta = 0;
-      if (!reduceMotion && !activeShopRef.current) {
-        trainXRef.current += TRAIN_SPEED * dt;
-        if (trainXRef.current > TRAIN_END_X) {
-          trainXRef.current = TRAIN_START_X;
-          // Train wrapped off-screen — ensure ghost drops cleanly instead of teleporting
-          playerRef.current.ridingTrain = false;
-        }
-        trainDelta = trainXRef.current - prevTrainX;
-      }
+      const trainStep = advanceTrain(
+        trainXRef.current,
+        dt,
+        WORLD_WIDTH,
+        Boolean(reduceMotion || activeShopRef.current)
+      );
+      trainXRef.current = trainStep.x;
       if (trainDomRef.current) {
         trainDomRef.current.style.transform = `translate3d(${trainXRef.current}px, 0, 0)`;
       }
 
-      const trainLeft = trainXRef.current;
-      const trainRight = trainXRef.current + TRAIN_WIDTH;
-      // Only the on-screen visible portion of the train can hold the ghost
-      const trainVisibleOnWorld = trainRight > 12 && trainLeft < WORLD_WIDTH - 12;
-
       const p = playerRef.current;
       const canMove = hasStartedRef.current && !activeShopRef.current;
-
-      // Carry the ghost along with the moving train while standing on its roof
-      if (canMove && p.ridingTrain && trainDelta !== 0) {
-        p.x += trainDelta;
-      }
 
       let dir = 0;
       if (canMove) {
@@ -306,91 +289,21 @@ export default function App() {
         }
       }
 
-      if (dir !== 0) {
-        p.vx = dir * MOVE_SPEED;
-        p.facing = dir > 0 ? 'right' : 'left';
-      } else {
-        p.vx *= Math.pow(0.001, dt);
-        if (Math.abs(p.vx) < 4) p.vx = 0;
-      }
+      const { landedOnSkyIsland, shadowY } = stepGhostPhysics(
+        p,
+        dir,
+        dt,
+        trainXRef.current,
+        trainStep.delta,
+        trainStep.wrapped,
+        canMove,
+        PLATFORMS,
+        WORLD_WIDTH,
+        GROUND_Y
+      );
 
-      const prevY = p.y;
-      p.x = Math.max(46, Math.min(WORLD_WIDTH - 46, p.x + p.vx * dt));
-      p.vy += GRAVITY * dt;
-      p.y += p.vy * dt;
-
-      // Release ghost so she falls naturally if the train moves off-screen or out from under her
-      if (p.ridingTrain) {
-        const stillOnTrainX = p.x >= trainLeft + 4 && p.x <= trainRight - 4;
-        const trainStillInsideScreen =
-          trainRight >= 64 && trainLeft <= WORLD_WIDTH - 64 && p.x >= 50 && p.x <= WORLD_WIDTH - 50;
-        if (!stillOnTrainX || !trainStillInsideScreen || !trainVisibleOnWorld) {
-          p.ridingTrain = false;
-        }
-      }
-
-      // Platform collision: solid floor + steel ledges + sky islands + MOVING TRAIN ROOF!
-      let landed = false;
-      let landedOnTrain = false;
-
-      if (
-        p.vy >= 0 &&
-        trainVisibleOnWorld &&
-        trainRight >= 64 &&
-        trainLeft <= WORLD_WIDTH - 64 &&
-        p.x >= trainLeft + 6 &&
-        p.x <= trainRight - 6 &&
-        prevY <= TRAIN_TOP_Y + 14 &&
-        p.y >= TRAIN_TOP_Y
-      ) {
-        p.y = TRAIN_TOP_Y;
-        p.vy = 0;
-        landed = true;
-        landedOnTrain = true;
-      }
-
-      if (!landed) {
-        for (const plat of PLATFORMS) {
-          const withinX = p.x >= plat.x - 16 && p.x <= plat.x + plat.width + 16;
-          if (!withinX) continue;
-          if (p.vy >= 0 && prevY <= plat.y + 10 && p.y >= plat.y) {
-            p.y = plat.y;
-            p.vy = 0;
-            landed = true;
-            if (plat.id === 'island-left' || plat.id === 'island-right') {
-              recordSkyJump();
-            }
-            break;
-          }
-        }
-      }
-
-      p.ridingTrain = landedOnTrain;
-
-      if (landed) {
-        p.isGrounded = true;
-        p.jumpsLeft = 2;
-        p.coyoteTimer = 0.12;
-      } else {
-        p.isGrounded = false;
-        p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
-      }
-
-      // Compute nearest surface underneath for ghost contact shadow (includes train roof!)
-      let shadowY = GROUND_Y;
-      for (const plat of PLATFORMS) {
-        if (p.x >= plat.x - 12 && p.x <= plat.x + plat.width + 12 && plat.y >= p.y - 2) {
-          if (plat.y < shadowY) shadowY = plat.y;
-        }
-      }
-      if (
-        trainVisibleOnWorld &&
-        p.x >= trainLeft + 4 &&
-        p.x <= trainRight - 4 &&
-        TRAIN_TOP_Y >= p.y - 2 &&
-        TRAIN_TOP_Y < shadowY
-      ) {
-        shadowY = TRAIN_TOP_Y;
+      if (landedOnSkyIsland) {
+        recordSkyJump();
       }
 
       // Collectible orb pickup detection
@@ -582,12 +495,12 @@ export default function App() {
           key={toast.id}
           role="status"
           aria-live="polite"
-          className="animate-prompt-pop pointer-events-none fixed left-1/2 top-20 z-50 flex w-max max-w-[90vw] -translate-x-1/2 items-center gap-3 rounded-xl border border-emerald-400/40 bg-[#121636]/95 px-4 py-2.5 text-white shadow-2xl backdrop-blur-md"
+          className="animate-prompt-pop pixel-popup-sm pointer-events-none fixed left-1/2 top-20 z-50 flex w-max max-w-[90vw] -translate-x-1/2 items-center gap-3 bg-[#fbfaf6]/96 px-4 py-2.5 text-slate-900 backdrop-blur-md dark:bg-[#111424]/96 dark:text-white"
         >
-          <Award className="h-5 w-5 shrink-0 text-amber-400" />
+          <Award className="h-5 w-5 shrink-0 text-amber-500" />
           <div>
             <p className="text-xs font-bold leading-tight">{toast.title}</p>
-            <p className="text-[11px] text-emerald-300">{toast.subtitle}</p>
+            <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">{toast.subtitle}</p>
           </div>
         </div>
       )}

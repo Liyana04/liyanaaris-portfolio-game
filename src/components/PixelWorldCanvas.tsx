@@ -73,18 +73,16 @@ export const PixelWorldCanvas: React.FC<PixelWorldCanvasProps> = ({
           >
             {/* Hover / Proximity Open Prompt (sits cleanly in the tall open sky headroom!) */}
             {showPrompt && (
-              <div className="animate-prompt-pop pointer-events-none absolute -top-6 left-1/2 z-40 w-max max-w-[235px] -translate-x-1/2 -translate-y-full border-2 border-slate-900 bg-[#fffdf7] px-3.5 py-2 text-center shadow-[4px_4px_0_rgba(15,23,42,0.45)] dark:border-white/80 dark:bg-[#10142e] dark:shadow-[4px_4px_0_rgba(0,0,0,0.65)]">
+              <div className="animate-prompt-pop pointer-events-none absolute -top-6 left-1/2 z-40 w-max max-w-[235px] -translate-x-1/2 -translate-y-full rounded-xl border-2 border-slate-900 bg-[#fffdf7] px-3.5 py-2 text-center shadow-[4px_4px_0_rgba(15,23,42,0.4)] dark:border-white/80 dark:bg-[#10142e] dark:shadow-[4px_4px_0_rgba(0,0,0,0.65)]">
                 <p className="font-display text-sm font-bold leading-tight text-slate-900 dark:text-white">
                   {shop.promptQuestion}
                 </p>
                 <p className="mt-1 flex items-center justify-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                  <span>Click to open</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Press E</span>
+                  <span>Click or press E</span>
                   <ArrowUpRight className="h-3 w-3" />
                 </p>
                 <span
-                  className="absolute -bottom-2 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-slate-900 bg-[#fffdf7] dark:border-white/80 dark:bg-[#10142e]"
+                  className="absolute -bottom-[7px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 rounded-br-sm border-b-2 border-r-2 border-slate-900 bg-[#fffdf7] dark:border-white/80 dark:bg-[#10142e]"
                   aria-hidden="true"
                 />
               </div>
@@ -102,7 +100,7 @@ export const PixelWorldCanvas: React.FC<PixelWorldCanvasProps> = ({
                 onOpenShop(shop.id);
               }}
               aria-label={`${shop.name}: ${shop.subtitle}. Click to open.`}
-              className={`group relative flex h-full w-full flex-col items-center justify-start transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+              className={`group relative flex h-full w-full flex-col items-center justify-start rounded-xl transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                 showPrompt ? 'ring-2 ring-white/90' : 'hover:ring-1 hover:ring-white/60'
               }`}
               style={{
@@ -116,7 +114,7 @@ export const PixelWorldCanvas: React.FC<PixelWorldCanvasProps> = ({
               }}
             >
               <div
-                className={`-mt-4 flex items-center gap-1.5 border-2 px-2.5 py-0.5 shadow-md transition-transform duration-150 group-hover:-translate-y-0.5 ${
+                className={`-mt-4 flex items-center gap-1.5 rounded-lg border-2 px-2.5 py-0.5 shadow-md transition-transform duration-150 group-hover:-translate-y-0.5 ${
                   theme === 'dark'
                     ? 'bg-[#0e122b] text-white'
                     : 'bg-[#fffdf7] text-slate-900'
@@ -136,7 +134,7 @@ export const PixelWorldCanvas: React.FC<PixelWorldCanvasProps> = ({
               </div>
 
               <span
-                className={`mt-auto mb-2.5 px-2 py-0.5 font-mono text-[10px] font-bold transition-opacity ${
+                className={`mt-auto mb-2.5 rounded-md px-2 py-0.5 font-mono text-[10px] font-bold transition-opacity ${
                   theme === 'dark'
                     ? 'bg-slate-950/85 text-white'
                     : 'bg-slate-900/90 text-white'
